@@ -1,0 +1,66 @@
+# RuneSense Docker Compose Configuration
+#
+# This is a placeholder for future Docker support (Phase 6+).
+# Currently not in use for MVP development.
+#
+# Usage (when implemented):
+#   docker-compose up -d
+
+version: '3.8'
+
+services:
+  # Backend API
+  backend:
+    build:
+      context: ./apps/backend
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=sqlite:///./data/runesense.db
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
+    volumes:
+      - backend-data:/app/data
+    restart: unless-stopped
+    # healthcheck:
+    #   test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+    #   interval: 30s
+    #   timeout: 10s
+    #   retries: 3
+
+  # Frontend
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:5173"
+    environment:
+      - VITE_API_BASE_URL=http://localhost:8000
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  # Watcher (optional - usually runs on host machine)
+  # watcher:
+  #   build:
+  #     context: ./apps/watcher
+  #     dockerfile: Dockerfile
+  #   environment:
+  #     - BACKEND_URL=http://backend:8000
+  #   volumes:
+  #     - ~/.config/Code/User/globalStorage/anthropic.claude/logs:/logs:ro
+  #   depends_on:
+  #     - backend
+  #   restart: unless-stopped
+
+volumes:
+  backend-data:
+    driver: local
+
+# Note: This configuration is NOT required for MVP development.
+# For local development, run each service manually:
+#   - Backend: cd apps/backend && uvicorn main:app --reload
+#   - Frontend: cd apps/frontend && npm run dev
+#   - Watcher: cd apps/watcher && cargo run -- watch
